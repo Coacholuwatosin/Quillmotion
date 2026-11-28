@@ -8,7 +8,9 @@ JavaScript API endpoints deployed as Vercel serverless functions.
 
 ```
 index.html          Single page, all sections
-css/                 variables, base, components, sections, animations
+privacy.html        Privacy Policy, served at /privacy (cleanUrls in vercel.json)
+terms.html          Terms of Service, served at /terms
+css/                 variables, base, components, sections, animations, legal (privacy/terms pages)
 js/
   main.js            AOS init, navbar, mobile menu, accordion, scroll progress
   api.js             fetches /api/stats, /api/reviews, /api/portfolio, renders them into the DOM
@@ -49,6 +51,9 @@ data or content.
   Vercel redeploys automatically. No database, no admin login. Portfolio
   order is reshuffled by the backend on every page load, so the "first 6"
   shown isn't always the same clips.
+- **Portfolio filter chips**: defined in `PORTFOLIO_FILTERS` in `js/api.js`.
+  Each chip groups one or more `category` values from `api/_data.js`, and chips
+  with no videos hide themselves. If you add a new category, add it to a chip.
 - **Pricing / FAQ / services / leadership copy**: edit directly in
   `index.html` (all copy is easy to find and swap).
 - **Video samples**: live in `assets/videos/`. `hero-loop.mp4` plays in the

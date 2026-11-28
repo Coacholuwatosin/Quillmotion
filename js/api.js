@@ -14,6 +14,23 @@ const STAT_ICONS = [
 ];
 
 const PORTFOLIO_BATCH_SIZE = 6;
+
+// Filter chips shown above the portfolio grid. Each one groups one or more
+// `category` values from api/_data.js; chips with no matching videos are
+// hidden automatically. The ids are also used by the "See examples" buttons
+// on the service cards (data-filter="...").
+const PORTFOLIO_FILTERS = [
+  { id: "all", label: "All work", categories: null },
+  { id: "skincare", label: "Skincare", categories: ["Skincare"] },
+  { id: "fashion", label: "Fashion", categories: ["Fashion"] },
+  { id: "food", label: "Food & Drinks", categories: ["Food", "Drinks", "Restaurant"] },
+  { id: "hotel", label: "Hotels", categories: ["Hotel"] },
+  { id: "estate", label: "Real Estate", categories: ["Real Estate"] },
+  { id: "events", label: "Events", categories: ["Event Centre"] },
+];
+
+let allPortfolioItems = [];
+let activePortfolioFilter = "all";
 let portfolioItems = [];
 let portfolioRenderedCount = 0;
 let portfolioVideoObserver = null;
@@ -134,18 +151,74 @@ async function loadPortfolio() {
     // order each time, so the first batch shown isn't always the same clips.
     const res = await fetch(`${API_BASE}/portfolio`, { cache: "no-store" });
     if (!res.ok) throw new Error("Failed to load portfolio");
-    portfolioItems = await res.json();
+    allPortfolioItems = await res.json();
 
     grid.dataset.state = "ready";
-    grid.innerHTML = "";
-    portfolioRenderedCount = 0;
     initPortfolioInteractions();
-    renderNextPortfolioBatch();
+    renderPortfolioFilters();
+    applyPortfolioFilter("all");
     moreBtn.addEventListener("click", renderNextPortfolioBatch);
+    initServiceExampleLinks();
   } catch (err) {
     grid.dataset.state = "error";
     grid.innerHTML = `<p style="color:var(--color-text-muted);grid-column:1/-1;">Portfolio is temporarily unavailable.</p>`;
   }
+}
+
+function itemsForFilter(filterId) {
+  const filter = PORTFOLIO_FILTERS.find((f) => f.id === filterId);
+  if (!filter || !filter.categories) return allPortfolioItems;
+  return allPortfolioItems.filter((item) => filter.categories.includes(item.category));
+}
+
+function renderPortfolioFilters() {
+  const wrap = document.getElementById("portfolioFilters");
+  if (!wrap) return;
+  wrap.innerHTML = "";
+
+  PORTFOLIO_FILTERS.forEach((filter) => {
+    const count = itemsForFilter(filter.id).length;
+    if (!count) return;
+    const chip = document.createElement("button");
+    chip.type = "button";
+    chip.className = "filter-chip";
+    chip.dataset.filter = filter.id;
+    chip.setAttribute("role", "tab");
+    chip.innerHTML = `${escapeHTML(filter.label)}<span class="filter-chip-count">${count}</span>`;
+    chip.addEventListener("click", () => applyPortfolioFilter(filter.id));
+    wrap.appendChild(chip);
+  });
+}
+
+function applyPortfolioFilter(filterId) {
+  const grid = document.getElementById("portfolioGrid");
+  if (!PORTFOLIO_FILTERS.some((f) => f.id === filterId)) filterId = "all";
+  activePortfolioFilter = filterId;
+
+  document.querySelectorAll("#portfolioFilters .filter-chip").forEach((chip) => {
+    const isActive = chip.dataset.filter === filterId;
+    chip.classList.toggle("is-active", isActive);
+    chip.setAttribute("aria-selected", String(isActive));
+  });
+
+  if (activePortfolioVideo) pausePortfolioVideo(activePortfolioVideo);
+  grid.querySelectorAll("video").forEach((v) => portfolioVideoObserver.unobserve(v));
+  grid.innerHTML = "";
+
+  portfolioItems = itemsForFilter(filterId);
+  portfolioRenderedCount = 0;
+  renderNextPortfolioBatch();
+}
+
+// "See examples" buttons on the service cards jump to the portfolio with
+// the matching filter already applied.
+function initServiceExampleLinks() {
+  document.querySelectorAll(".service-link[data-filter]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      applyPortfolioFilter(btn.dataset.filter);
+      document.getElementById("portfolio").scrollIntoView({ behavior: "smooth", block: "start" });
+    });
+  });
 }
 
 function renderNextPortfolioBatch() {

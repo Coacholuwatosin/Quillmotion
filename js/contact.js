@@ -20,6 +20,7 @@ document.addEventListener("DOMContentLoaded", () => {
   let isReady = false;
 
   populateCountryFields(form);
+  clearErrorsOnInput(form);
 
   form.addEventListener("submit", (e) => {
     e.preventDefault();
@@ -63,6 +64,19 @@ function populateCountryFields(form) {
   countrySelect.addEventListener("change", () => {
     const match = COUNTRIES.find((c) => c.name === countrySelect.value);
     if (match) phoneCodeSelect.value = match.code;
+  });
+}
+
+// Removes a field's error state as soon as the visitor fixes it, instead of
+// waiting for the next submit attempt.
+function clearErrorsOnInput(form) {
+  form.addEventListener("input", (e) => {
+    const group = e.target.closest(".form-group");
+    if (group) group.classList.remove("has-error");
+  });
+  form.addEventListener("change", (e) => {
+    const group = e.target.closest(".form-group");
+    if (group) group.classList.remove("has-error");
   });
 }
 
@@ -127,7 +141,7 @@ function validate(form, fields) {
   if (!hasValidEmail) isValid = false;
 
   const hasService = Boolean(fields.projectType);
-  toggleError(form.projectType.closest(".form-group"), !hasService);
+  toggleError(form.querySelector(".service-picker"), !hasService);
   if (!hasService) isValid = false;
 
   const hasCountry = Boolean(fields.country);
